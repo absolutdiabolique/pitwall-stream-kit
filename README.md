@@ -1,14 +1,15 @@
 # pitwall-stream-kit
 
-Tools for streaming the [PITWALL](https://pitwalls.vercel.app) community viewer to YouTube over
-RTMP, and for capturing/re-rendering specific race moments at hero quality.
+Tools for capturing moments from the [PITWALL](https://pitwalls.vercel.app) community viewer and
+re-rendering them at hero quality — either as *reproducible state* (camera + every car's exact
+transform, re-renderable later at any quality/resolution) or as a one-off high-quality capture.
 
 ## Layout
 
-- `server/` — drop these into the root of a checkout of
-  [pitwall](https://github.com/absolutdiabolique/pitwall) (alongside its existing `static/`,
-  `vendor/`, `server.py`, `race/`, `tests/` — these two files already live there too, kept here as
-  a standalone copy for this streaming kit). `watch_server.py` imports the real
+- `server/` — the dependency these scripts need to have something to connect to. Drop it into the
+  root of a checkout of [pitwall](https://github.com/absolutdiabolique/pitwall) (alongside its
+  existing `static/`, `vendor/`, `server.py`, `race/`, `tests/` — these two files already live
+  there too, kept here as a standalone copy for this kit). `watch_server.py` imports the real
   backend (`server.py`, `race.setup`, `tests.support.inproc.InProcWorker`) and serves the real
   site's unmodified frontend, overriding only the three files under `watch_overrides/` to add:
   - a `v3.injectState()` / `v3.injectTrack()` API for re-rendering a saved moment later
@@ -21,16 +22,11 @@ RTMP, and for capturing/re-rendering specific race moments at hero quality.
     deterministic capture away from the value you asked for.
   - `?nooverlay=1` to hide the broadcast HUD for clean captures
   - `?stream=1` render-cost trims meant for real-time capture, not the live viewer
-  - Director/Lock camera modes and a "live" tower indicator
 
-  Run it with `python3 watch_server.py`, then open `http://localhost:8732`.
-
-- `scripts/` — Playwright + ffmpeg scripts that drive that server headlessly:
-  - `stream_race.py` — live RTMP stream to YouTube (reads `YT_STREAM_KEY` from the environment,
-    never hardcode a key)
+- `scripts/` — Playwright scripts that drive that server headlessly to capture and render:
+  - `capture_hero_frame.py` — a single 4K still, no HUD, boosted lighting
   - `capture_and_render.py` — capture a fixed window at full quality, encode once to a local MP4
     (no live-pacing constraints, so it can use a slow/high-quality x264 preset)
-  - `capture_hero_frame.py` — a single 4K still, no HUD, boosted lighting
   - `capture_20hz.py` / `capture_collisions.py` — capture *reproducible state* (camera transform +
     every car's exact position/rotation/color/livery, plus the live track geometry) at 20Hz over a
     window, so a specific moment can be re-rendered later at any quality/resolution — not just a
@@ -47,7 +43,8 @@ RTMP, and for capturing/re-rendering specific race moments at hero quality.
 pip install -r requirements.txt
 ```
 
-ffmpeg itself is not a system dependency — `imageio_ffmpeg` bundles a static binary.
+ffmpeg itself is not a system dependency — `imageio_ffmpeg` (used by `capture_and_render.py`)
+bundles a static binary.
 
 ## Usage
 
@@ -55,12 +52,12 @@ ffmpeg itself is not a system dependency — `imageio_ffmpeg` bundles a static b
 # 1. start the server (from the pitwall-main checkout root)
 python3 watch_server.py
 
-# 2. in another terminal, e.g. stream live to YouTube:
-YT_STREAM_KEY=xxxx-xxxx-xxxx-xxxx-xxxx python3 scripts/stream_race.py
-
-# or capture reproducible state for later re-rendering:
+# 2. capture reproducible state for later re-rendering:
 CAPTURE_SECONDS=30 RUN_DIR=./captures/race1 python3 scripts/capture_20hz.py
 python3 scripts/render_from_state.py ./captures/race1/frame_0089.json ./hero.png
+
+# or just grab a single hero still:
+python3 scripts/capture_hero_frame.py
 ```
 
 ## Notes
