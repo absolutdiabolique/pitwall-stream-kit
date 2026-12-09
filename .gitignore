@@ -1,0 +1,8 @@
+captures/
+*.raw
+*.mp4
+*.png
+*.jpg
+__pycache__/
+*.pyc
+.DS_Store
