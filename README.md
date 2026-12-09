@@ -12,7 +12,13 @@ RTMP, and for capturing/re-rendering specific race moments at hero quality.
   backend (`server.py`, `race.setup`, `tests.support.inproc.InProcWorker`) and serves the real
   site's unmodified frontend, overriding only the three files under `watch_overrides/` to add:
   - a `v3.injectState()` / `v3.injectTrack()` API for re-rendering a saved moment later
-  - `?lowfx=1` / `?minlight=1` / `?medlight=1` / `?fancylight=1` render-quality tiers
+  - six render-quality tiers, cheapest to most expensive: `?potato=1`, `?lowfx=1`, *(none = the
+    live site's own default)*, `?minlight=1`, `?medlight=1`, `?fancylight=1`, `?ultra=1`
+  - custom rendering amounts on top of (or instead of) any tier — `?px=`, `?shadow=`, `?exposure=`,
+    `?sun=`, `?hemi=`, `?rim=`, `?bloom=`, `?envmap=` (numbers) and `?ao=`, `?dof=`, `?smaa=` (0/1)
+    override that one dial regardless of tier, e.g. `?minlight=1&px=1.75&ao=0`. An explicit `?px=`
+    or `?ao=` also pins the live viewer's adaptive quality governor, so it won't silently drift a
+    deterministic capture away from the value you asked for.
   - `?nooverlay=1` to hide the broadcast HUD for clean captures
   - `?stream=1` render-cost trims meant for real-time capture, not the live viewer
   - Director/Lock camera modes and a "live" tower indicator
