@@ -1,8 +1,7 @@
 # pitwall-stream-kit
 
-Tools for capturing moments from the [PITWALL](https://pitwalls.vercel.app) community viewer and
-re-rendering them at hero quality — either as *reproducible state* (camera + every car's exact
-transform, re-renderable later at any quality/resolution) or as a one-off high-quality capture.
+Tools for streaming the [PITWALL](https://pitwalls.vercel.app) community viewer to YouTube over
+RTMP, and for capturing/re-rendering specific race moments at hero quality.
 
 ## Layout
 
@@ -23,7 +22,9 @@ transform, re-renderable later at any quality/resolution) or as a one-off high-q
   - `?nooverlay=1` to hide the broadcast HUD for clean captures
   - `?stream=1` render-cost trims meant for real-time capture, not the live viewer
 
-- `scripts/` — Playwright scripts that drive that server headlessly to capture and render:
+- `scripts/` — Playwright + ffmpeg scripts that drive that server headlessly:
+  - `stream_race.py` — live RTMP stream to YouTube (reads `YT_STREAM_KEY` from the environment,
+    never hardcode a key)
   - `capture_hero_frame.py` — a single 4K still, no HUD, boosted lighting
   - `capture_and_render.py` — capture a fixed window at full quality, encode once to a local MP4
     (no live-pacing constraints, so it can use a slow/high-quality x264 preset)
@@ -43,8 +44,7 @@ transform, re-renderable later at any quality/resolution) or as a one-off high-q
 pip install -r requirements.txt
 ```
 
-ffmpeg itself is not a system dependency — `imageio_ffmpeg` (used by `capture_and_render.py`)
-bundles a static binary.
+ffmpeg itself is not a system dependency — `imageio_ffmpeg` bundles a static binary.
 
 ## Usage
 
@@ -52,12 +52,12 @@ bundles a static binary.
 # 1. start the server (from the pitwall-main checkout root)
 python3 watch_server.py
 
-# 2. capture reproducible state for later re-rendering:
+# 2. in another terminal, e.g. stream live to YouTube:
+YT_STREAM_KEY=xxxx-xxxx-xxxx-xxxx-xxxx python3 scripts/stream_race.py
+
+# or capture reproducible state for later re-rendering:
 CAPTURE_SECONDS=30 RUN_DIR=./captures/race1 python3 scripts/capture_20hz.py
 python3 scripts/render_from_state.py ./captures/race1/frame_0089.json ./hero.png
-
-# or just grab a single hero still:
-python3 scripts/capture_hero_frame.py
 ```
 
 ## Notes
