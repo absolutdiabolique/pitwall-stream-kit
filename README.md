@@ -5,8 +5,10 @@ RTMP, and for capturing/re-rendering specific race moments at hero quality.
 
 ## Layout
 
-- `server/` — drop these into the **root of a `pitwall-main` checkout** (alongside its existing
-  `static/`, `vendor/`, `server.py`, `race/`, `tests/`). `watch_server.py` imports the real
+- `server/` — drop these into the root of a checkout of
+  [pitwall](https://github.com/absolutdiabolique/pitwall) (alongside its existing `static/`,
+  `vendor/`, `server.py`, `race/`, `tests/` — these two files already live there too, kept here as
+  a standalone copy for this streaming kit). `watch_server.py` imports the real
   backend (`server.py`, `race.setup`, `tests.support.inproc.InProcWorker`) and serves the real
   site's unmodified frontend, overriding only the three files under `watch_overrides/` to add:
   - a `v3.injectState()` / `v3.injectTrack()` API for re-rendering a saved moment later
