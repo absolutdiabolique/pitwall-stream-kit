@@ -25,7 +25,13 @@ RTMP, and for capturing/re-rendering specific race moments at hero quality.
     the car sharp. It costs about what `?ultra=1` does at equal `px`/`ao`. Extra dials: `?mblur=` (shutter, ms,
     default 3), `?mb=0` (motion blur off), `?grain=`, `?sat=`, `?trees=` (density multiplier),
     `?grass=0` (no blade grass), `?grassd=` (blade density multiplier, default 1).
-    Suggested: `?stream=1&photo=1&px=1.5&ao=0` for a 60 fps 1080p stream; `?photo=1&px=1.5&ao=1&mb=0`
+    Suggested for a live stream: `?stream=1&photo=1&px=1.5&ao=0&smaa=1&grain=0&mb=0` with
+    `STREAM_SIZE=1920x1080 STREAM_BITRATE=12000` (see Usage). That held a steady 30 fps on an Apple M6
+    at about 8 Mbps actual. Each switch is there for a reason found in test streams: motion blur
+    smeared the background and the followed car, and after encoding the stream looked like a soft
+    recording; AO cut the photo tier from ~95 to ~60 fps at 1080p for little visible gain; film grain
+    is noise the encoder has to spend bits on (a small effect); SMAA calms the shimmer of fine
+    asphalt and grass detail. `?photo=1&px=1.5&ao=1&mb=0`
     for stills; add `&px=2` or higher on a stronger GPU.
     The photo tier also grows real blade grass around the camera (about 500,000 blades in two rings,
     one draw per visible tile, nothing on the CPU per frame). It follows the approach of the
@@ -93,6 +99,11 @@ python3 watch_server.py
 
 # 2. in another terminal, e.g. stream live to YouTube:
 YT_STREAM_KEY=xxxx-xxxx-xxxx-xxxx-xxxx python3 scripts/stream_race.py
+
+# the photo tier at 1080p, with the settings that streamed cleanest in testing:
+YT_STREAM_KEY=xxxx-xxxx-xxxx-xxxx-xxxx STREAM_SIZE=1920x1080 STREAM_BITRATE=12000 \
+  WATCH_URL="http://localhost:8732/?stream=1&mode=local&photo=1&px=1.5&ao=0&smaa=1&grain=0&mb=0" \
+  python3 scripts/stream_race.py
 
 # or capture reproducible state for later re-rendering:
 CAPTURE_SECONDS=30 RUN_DIR=./captures/race1 python3 scripts/capture_20hz.py
