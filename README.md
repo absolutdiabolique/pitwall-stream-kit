@@ -10,15 +10,44 @@ RTMP, and for capturing/re-rendering specific race moments at hero quality.
   existing `static/`, `vendor/`, `server.py`, `race/`, `tests/` — these two files already live
   there too, kept here as a standalone copy for this kit). `watch_server.py` imports the real
   backend (`server.py`, `race.setup`, `tests.support.inproc.InProcWorker`) and serves the real
-  site's unmodified frontend, overriding only the three files under `watch_overrides/` to add:
+  site's unmodified frontend, overriding only the files under `watch_overrides/` (the viewer, its boot script, the broadcast overlay, and `photoreal.js`) to add:
   - a `v3.injectState()` / `v3.injectTrack()` API for re-rendering a saved moment later
   - six render-quality tiers, cheapest to most expensive: `?potato=1`, `?lowfx=1`, *(none = the
     live site's own default)*, `?minlight=1`, `?medlight=1`, `?fancylight=1`, `?ultra=1`
+  - `?photo=1`, a photorealistic tier that sits beside the lighting ladder rather than on it: PBR
+    grass / asphalt / gravel built from procedural blade and aggregate textures (sampled in world
+    space with warped, rotated layers so the tiles never visibly repeat), leaf-card broadleaf and
+    spruce trees with swaying foliage, volume-shaded crowns and light transmission (near/far crown
+    LOD), a sky environment with ground bounce, AgX tone mapping with a restrained grade (less
+    saturation, bloom, vignette), a higher late-afternoon sun, metallic-lacquer car paint, sponsor
+    boards that read correctly from behind, and camera motion blur. The motion blur is derived from
+    a real shutter time and exempts the followed car, so a panned shot streaks the verge and keeps
+    the car sharp. It costs about what `?ultra=1` does at equal `px`/`ao`. Extra dials: `?mblur=` (shutter, ms,
+    default 3), `?mb=0` (motion blur off), `?grain=`, `?sat=`, `?trees=` (density multiplier),
+    `?grass=0` (no blade grass), `?grassd=` (blade density multiplier, default 1).
+    Suggested: `?stream=1&photo=1&px=1.5&ao=0` for a 60 fps 1080p stream; `?photo=1&px=1.5&ao=1&mb=0`
+    for stills; add `&px=2` or higher on a stronger GPU.
+    The photo tier also grows real blade grass around the camera (about 500,000 blades in two rings,
+    one draw per visible tile, nothing on the CPU per frame). It follows the approach of the
+    [cortiz2894/stylized-components](https://github.com/cortiz2894/stylized-components) GrassField (MIT):
+    one opaque instanced strip mesh, wind and bend done in the vertex shader, and a ground that shares
+    the blades' colour so the base of each blade matches the turf under it. Differences, because a
+    race circuit is kilometres across rather than a patch: the blades have no stored position (the
+    shader wraps a repeating lattice around the camera), the far ring thins out and gets wider
+    blades to keep coverage constant while it fades into the ground texture, and a camera-centred
+    top-down mask of the asphalt, kerbs, runoff, gravel and pit lane keeps blades off the road. On a
+    1080p frozen frame it adds roughly 0.5 to 1.1 ms of GPU time at `px=1`, and `?grassd=0.5` about halves that.
   - custom rendering amounts on top of (or instead of) any tier — `?px=`, `?shadow=`, `?exposure=`,
     `?sun=`, `?hemi=`, `?rim=`, `?bloom=`, `?envmap=` (numbers) and `?ao=`, `?dof=`, `?smaa=` (0/1)
     override that one dial regardless of tier, e.g. `?minlight=1&px=1.75&ao=0`. An explicit `?px=`
     or `?ao=` also pins the live viewer's adaptive quality governor, so it won't silently drift a
     deterministic capture away from the value you asked for.
+    `?sun=` and `?hemi=` set the base light levels the weather system then scales (rain dims the
+    sun and lifts the hemisphere light), so they work in every tier. Tier defaults, sun / hemi:
+    potato 6.4 / 0.5, lowfx and default 6.4 / 0.6, minlight 6.4 / 0.7, medlight 6.4 / 0.75,
+    fancylight 9.2 / 0.8, ultra 11 / 0.85, photo 5.2 / 0.3. (Before this fix the weather code reset
+    the sun to 6.4 and the hemisphere to 0.6 every frame, so those numbers and the dials had no
+    effect; to get the old fancylight or ultra look back, pass `?sun=6.4&hemi=0.6`.)
   - `?nooverlay=1` to hide the broadcast HUD for clean captures
   - `?stream=1` render-cost trims meant for real-time capture, not the live viewer
 
