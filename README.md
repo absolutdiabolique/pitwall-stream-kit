@@ -37,6 +37,12 @@ RTMP, and for capturing/re-rendering specific race moments at hero quality.
     blades to keep coverage constant while it fades into the ground texture, and a camera-centred
     top-down mask of the asphalt, kerbs, runoff, gravel and pit lane keeps blades off the road. On a
     1080p frozen frame it adds roughly 0.5 to 1.1 ms of GPU time at `px=1`, and `?grassd=0.5` about halves that.
+    The track, runoff strips and pit lane are packed aggregate: 5-20 mm stones in a dark binder, with a
+    matching height map so the stones catch a low sun. Laid over that in world space (so nothing
+    repeats) is what a real circuit surface has: joints and slight tone steps between paving passes,
+    an occasional repair patch, cracks, dust at the edges, rubber crumbs off the line, the
+    telemetry-baked racing line and brake marks, and, in the wet, standing water that mirrors the sky.
+    About 0.3 to 0.6 ms of GPU time at 1080p `px=1`.
   - custom rendering amounts on top of (or instead of) any tier — `?px=`, `?shadow=`, `?exposure=`,
     `?sun=`, `?hemi=`, `?rim=`, `?bloom=`, `?envmap=` (numbers) and `?ao=`, `?dof=`, `?smaa=` (0/1)
     override that one dial regardless of tier, e.g. `?minlight=1&px=1.75&ao=0`. An explicit `?px=`
