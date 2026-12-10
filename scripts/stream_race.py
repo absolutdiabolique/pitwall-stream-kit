@@ -25,9 +25,15 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 WATCH_URL = os.environ.get("WATCH_URL", "http://localhost:8732/?stream=1&mode=local")
-WIDTH, HEIGHT = 1600, 900
+WIDTH, HEIGHT = (int(v) for v in os.environ.get("STREAM_SIZE", "1600x900").split("x"))
 FPS = int(os.environ.get("STREAM_FPS", "30"))
 DURATION_S = int(os.environ.get("STREAM_SECONDS", "40"))
+# "videotoolbox" (default) encodes on the Mac's hardware media engine, leaving the CPU to the
+# browser; software x264 could fall below 30 fps on a busy machine. "x264" keeps the old encoder.
+ENCODER = os.environ.get("STREAM_ENCODER", "videotoolbox")
+# video bitrate in kbit/s. The hardware encoder undershoots its target unless held to a constant
+# bitrate, which is also what YouTube asks for from live encoders.
+BITRATE_K = int(os.environ.get("STREAM_BITRATE", "6500"))
 
 
 class LatestFrame:
@@ -80,13 +86,16 @@ def main():
         ffmpeg, "-y",
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{WIDTH}x{HEIGHT}", "-r", str(FPS), "-i", "-",
         "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100",
-        "-pix_fmt", "yuv420p", "-c:v", "libx264", "-preset", "fast", "-tune", "zerolatency",
-        "-b:v", "6500k", "-maxrate", "6500k", "-bufsize", "13000k", "-g", str(FPS * 2),
+        "-pix_fmt", "yuv420p",
+        *(["-c:v", "h264_videotoolbox", "-realtime", "1", "-prio_speed", "1", "-profile:v", "high", "-constant_bit_rate", "1"]
+          if ENCODER == "videotoolbox" else
+          ["-c:v", "libx264", "-preset", "fast", "-tune", "zerolatency"]),
+        "-b:v", f"{BITRATE_K}k", "-maxrate", f"{BITRATE_K}k", "-bufsize", f"{BITRATE_K * 2}k", "-g", str(FPS * 2),
         "-c:a", "aac", "-b:a", "128k", "-ar", "44100",
         "-shortest",   # anullsrc is infinite; stop as soon as the real (rawvideo) stream ends
         "-f", "flv", url,
     ]
-    print("Launching ffmpeg ->", url.replace(key, "<key>"), f"at {FPS} fps")
+    print("Launching ffmpeg ->", url.replace(key, "<key>"), f"at {WIDTH}x{HEIGHT}, {FPS} fps, {BITRATE_K} kbit/s, encoder {ENCODER}")
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE, text=False)
 
     box = LatestFrame()

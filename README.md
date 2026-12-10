@@ -59,7 +59,11 @@ RTMP, and for capturing/re-rendering specific race moments at hero quality.
 
 - `scripts/` — Playwright + ffmpeg scripts that drive that server headlessly:
   - `stream_race.py` — live RTMP stream to YouTube (reads `YT_STREAM_KEY` from the environment,
-    never hardcode a key)
+    never hardcode a key). Encodes on the Mac's hardware H.264 encoder (VideoToolbox) so the CPU
+    is left to the browser; `STREAM_ENCODER=x264` switches back to software x264. Other knobs:
+    `WATCH_URL`, `STREAM_FPS` (default 30), `STREAM_SECONDS` (default 40), `STREAM_BITRATE`
+    (kbit/s, default 6500; the hardware encoder holds it as a constant bitrate), `STREAM_SIZE`
+    (default 1600x900)
   - `capture_hero_frame.py` — a single 4K still, no HUD, boosted lighting
   - `capture_and_render.py` — capture a fixed window at full quality, encode once to a local MP4
     (no live-pacing constraints, so it can use a slow/high-quality x264 preset)
